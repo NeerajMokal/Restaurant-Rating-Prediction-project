@@ -1,59 +1,54 @@
 import streamlit as st
-import numpy as np 
-from sklearn.preprocessing import StandardScaler
+import numpy as np
 import joblib
- 
-st.set_page_config(layout= "wide")
 
-scaler = joblib.load("scaler.pkl")
- 
+st.set_page_config(layout="wide")
+
+# Cache loading so files aren't reloaded on every rerun
+@st.cache_resource
+def load_artifacts():
+    return joblib.load("scaler.pkl"), joblib.load("mlmodel.pkl")
+
+scaler, model = load_artifacts()
+
 st.title("Restaurant Rating Prediction App")
-
-
-st.caption("This app helps you to predict a restaurants review class")
- 
+st.caption("This app helps you to predict a restaurant's review class")
 st.divider()
 
-averagecost = st.number_input("Please enter the estimated average cost for two ", min_value=50, max_value=999999, value= 1000, step = 200)
+averagecost = st.number_input(
+    "Please enter the estimated average cost for two",
+    min_value=50, max_value=999999, value=1000, step=200
+)
 
 tablebooking = st.selectbox("Restaurant has table booking?", ["Yes", "No"])
-
-onlinedelivery = st.selectbox("Restaurant has online booking?", ["Yes", "No"])
-
-pricerange = st.selectbox("what is the price range (1 Cheapest, 4 Most Expensive)",[1, 2, 3, 4])
+onlinedelivery = st.selectbox("Restaurant has online delivery?", ["Yes", "No"])
+pricerange = st.selectbox("What is the price range (1 Cheapest, 4 Most Expensive)", [1, 2, 3, 4])
 
 predictbutton = st.button("Predict the review!")
 
 st.divider()
 
-model = joblib.load("mlmodel.pkl")
-
-bookingstatus = 1 if tablebooking == "Yes" else 0 
-
+# 1 = Yes, 0 = No
+bookingstatus = 1 if tablebooking == "Yes" else 0
 deliverystatus = 1 if onlinedelivery == "Yes" else 0
- 
-# has table booking 0 is no 1 is yes
-#has online delivery 0 is no 1 is yes
-
-values = [[averagecost, bookingstatus, deliverystatus, pricerange]]
-my_x_values = np.array(values)
-
-x = scaler.transform(my_x_values)
 
 if predictbutton:
     st.snow()
 
-    prediction = model.predict(x)
+    my_x_values = np.array([[averagecost, bookingstatus, deliverystatus, pricerange]])
+    x = scaler.transform(my_x_values)
 
-    st.write(prediction)
+    prediction = model.predict(x)[0]   # take the single value out of the array
 
-if prediction < 2.5:
+    st.write(f"Predicted rating: {prediction:.2f}")
+
+    if prediction < 2.5:
         st.write("Poor")
-elif prediction < 3.5:
+    elif prediction < 3.5:
         st.write("Average")
-elif prediction < 4.0:
+    elif prediction < 4.0:
         st.write("Good")
-elif prediction < 4.5:
+    elif prediction < 4.5:
         st.write("Very Good")
-else:
+    else:
         st.write("Excellent")
